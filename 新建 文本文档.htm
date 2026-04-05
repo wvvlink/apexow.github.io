@@ -1,0 +1,1834 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>化工原理智能实验系统 | Heat Transfer Lab Pro</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #3b82f6;
+            --primary-dark: #2563eb;
+            --secondary: #06b6d4;
+            --accent: #8b5cf6;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --bg-primary: #0f172a;
+            --bg-secondary: #1e293b;
+            --bg-glass: rgba(30, 41, 59, 0.7);
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --border: rgba(148, 163, 184, 0.2);
+            --shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        [data-theme="light"] {
+            --bg-primary: #f8fafc;
+            --bg-secondary: #ffffff;
+            --bg-glass: rgba(255, 255, 255, 0.8);
+            --text-primary: #0f172a;
+            --text-secondary: #64748b;
+            --border: rgba(148, 163, 184, 0.3);
+            --shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, var(--bg-primary) 0%, #1e293b 100%);
+            color: var(--text-primary);
+            min-height: 100vh;
+            transition: var(--transition);
+            overflow-x: hidden;
+        }
+
+        [data-theme="light"] body {
+            background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+        }
+
+        /* 背景动画 */
+        .bg-animation {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            opacity: 0.4;
+            pointer-events: none;
+        }
+
+        .bg-animation::before {
+            content: '';
+            position: absolute;
+            width: 150%;
+            height: 150%;
+            top: -25%;
+            left: -25%;
+            background: radial-gradient(circle at 20% 80%, var(--primary) 0%, transparent 50%),
+                        radial-gradient(circle at 80% 20%, var(--secondary) 0%, transparent 50%),
+                        radial-gradient(circle at 40% 40%, var(--accent) 0%, transparent 30%);
+            animation: float 20s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            50% { transform: translate(-30px, 30px) rotate(5deg); }
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* 头部设计 */
+        header {
+            text-align: center;
+            padding: 40px 0;
+            position: relative;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            border-radius: 50px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 15px rgba(59, 130, 246, 0.4);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 4px 15px rgba(59, 130, 246, 0.4); }
+            50% { box-shadow: 0 4px 25px rgba(59, 130, 246, 0.6); }
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--text-primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+            letter-spacing: -0.02em;
+        }
+
+        .subtitle {
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        /* 主题切换 */
+        .theme-toggle {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: var(--bg-glass);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--border);
+            border-radius: 50px;
+            padding: 10px;
+            cursor: pointer;
+            z-index: 1000;
+            transition: var(--transition);
+            box-shadow: var(--shadow);
+            width: 50px;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+        }
+
+        .theme-toggle:hover {
+            transform: scale(1.1) rotate(15deg);
+            border-color: var(--primary);
+        }
+
+        /* 玻璃态卡片 */
+        .glass-card {
+            background: var(--bg-glass);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: var(--shadow);
+            transition: var(--transition);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .glass-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--primary), var(--secondary), var(--accent));
+            opacity: 0.7;
+        }
+
+        .glass-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+            border-color: rgba(59, 130, 246, 0.3);
+        }
+
+        .section-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .section-icon {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.2rem;
+            box-shadow: 0 4px 10px rgba(59, 130, 246, 0.3);
+        }
+
+        h2 {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            flex: 1;
+        }
+
+        .section-desc {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            margin-top: 5px;
+        }
+
+        /* 输入组设计 */
+        .input-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .input-group {
+            position: relative;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: var(--text-primary);
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .input-group .unit {
+            color: var(--text-secondary);
+            font-weight: 400;
+            font-size: 0.85rem;
+        }
+
+        .input-wrapper {
+            position: relative;
+        }
+
+        .input-wrapper i {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-secondary);
+            transition: var(--transition);
+        }
+
+        input[type="number"], select {
+            width: 100%;
+            padding: 12px 12px 12px 40px;
+            background: rgba(15, 23, 42, 0.6);
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            color: var(--text-primary);
+            font-size: 1rem;
+            transition: var(--transition);
+            outline: none;
+        }
+
+        [data-theme="light"] input[type="number"], 
+        [data-theme="light"] select {
+            background: rgba(255, 255, 255, 0.8);
+        }
+
+        input[type="number"]:focus, select:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+            background: var(--bg-secondary);
+        }
+
+        input[type="number"]:focus + i {
+            color: var(--primary);
+        }
+
+        .quick-select {
+            display: flex;
+            gap: 8px;
+            margin-top: 8px;
+            flex-wrap: wrap;
+        }
+
+        .chip {
+            padding: 4px 12px;
+            background: rgba(59, 130, 246, 0.15);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            border-radius: 20px;
+            font-size: 0.75rem;
+            color: var(--primary);
+            cursor: pointer;
+            transition: var(--transition);
+            font-weight: 500;
+        }
+
+        .chip:hover, .chip.active {
+            background: var(--primary);
+            color: white;
+            transform: translateY(-1px);
+        }
+
+        /* 按钮设计 */
+        .btn-group {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-top: 20px;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.95rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white;
+            box-shadow: 0 4px 15px rgba(59, 130, 246, 0.4);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(59, 130, 246, 0.6);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--text-primary);
+            border: 1px solid var(--border);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.2);
+            border-color: var(--primary);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, var(--danger), #dc2626);
+            color: white;
+        }
+
+        .btn-danger:hover {
+            box-shadow: 0 4px 15px rgba(239, 68, 68, 0.4);
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+
+        .btn:active::before {
+            width: 300px;
+            height: 300px;
+        }
+
+        /* 实时预览卡片 */
+        .preview-card {
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0.1), rgba(6, 182, 212, 0.1));
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            border-radius: 16px;
+            padding: 20px;
+            margin-top: 20px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 20px);
+            opacity: 0;
+            transform: translateY(-10px);
+            transition: all 0.3s ease;
+            pointer-events: none;
+        }
+
+        .preview-card.show {
+            opacity: 1;
+            transform: translateY(0);
+            pointer-events: all;
+        }
+
+        .preview-item {
+            text-align: center;
+            padding: 15px;
+            background: rgba(15, 23, 42, 0.5);
+            border-radius: 12px;
+            border: 1px solid var(--border);
+        }
+
+        .preview-label {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            margin-bottom: 5px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .preview-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--primary);
+            font-family: 'Courier New', monospace;
+        }
+
+        .preview-unit {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            margin-left: 4px;
+        }
+
+        /* 表格设计 */
+        .table-container {
+            overflow-x: auto;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            margin-top: 20px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+        }
+
+        thead {
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0.2), rgba(6, 182, 212, 0.2));
+        }
+
+        th {
+            padding: 14px;
+            text-align: center;
+            font-weight: 600;
+            color: var(--text-primary);
+            text-transform: uppercase;
+            font-size: 0.75rem;
+            letter-spacing: 0.5px;
+            border-bottom: 2px solid var(--border);
+            white-space: nowrap;
+        }
+
+        td {
+            padding: 12px;
+            text-align: center;
+            border-bottom: 1px solid var(--border);
+            color: var(--text-secondary);
+            transition: var(--transition);
+        }
+
+        tr:hover td {
+            background: rgba(59, 130, 246, 0.05);
+            color: var(--text-primary);
+        }
+
+        tr:nth-child(even) {
+            background: rgba(15, 23, 42, 0.3);
+        }
+
+        [data-theme="light"] tr:nth-child(even) {
+            background: rgba(248, 250, 252, 0.8);
+        }
+
+        .value-highlight {
+            color: var(--primary);
+            font-weight: 700;
+            font-family: 'Courier New', monospace;
+        }
+
+        .btn-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            border: none;
+            background: transparent;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: var(--transition);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .btn-icon:hover {
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--danger);
+            transform: scale(1.1);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-secondary);
+        }
+
+        .empty-state i {
+            font-size: 3rem;
+            margin-bottom: 15px;
+            opacity: 0.5;
+        }
+
+        /* 图表容器 */
+        .chart-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 30px;
+            margin-top: 20px;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 350px;
+            background: rgba(15, 23, 42, 0.4);
+            border-radius: 16px;
+            padding: 20px;
+            border: 1px solid var(--border);
+        }
+
+        [data-theme="light"] .chart-container {
+            background: rgba(255, 255, 255, 0.5);
+        }
+
+        /* 统计卡片 */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: var(--bg-glass);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 24px;
+            text-align: center;
+            transition: var(--transition);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            transform: scaleX(0);
+            transition: transform 0.3s ease;
+        }
+
+        .stat-card:hover::after {
+            transform: scaleX(1);
+        }
+
+        .stat-icon {
+            width: 48px;
+            height: 48px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 12px;
+            color: white;
+            font-size: 1.5rem;
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 800;
+            color: var(--text-primary);
+            margin-bottom: 4px;
+            font-family: 'Courier New', monospace;
+        }
+
+        .stat-label {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+
+        /* 公式展示 */
+        .formula-box {
+            background: rgba(15, 23, 42, 0.6);
+            border-left: 4px solid var(--primary);
+            padding: 20px;
+            border-radius: 0 12px 12px 0;
+            margin: 15px 0;
+            font-family: 'Courier New', monospace;
+            overflow-x: auto;
+        }
+
+        [data-theme="light"] .formula-box {
+            background: rgba(241, 245, 249, 0.8);
+        }
+
+        .formula-title {
+            color: var(--primary);
+            font-weight: 700;
+            margin-bottom: 8px;
+            font-size: 0.9rem;
+        }
+
+        .formula {
+            color: var(--text-primary);
+            font-size: 1.1rem;
+            line-height: 1.8;
+        }
+
+        .formula-desc {
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            margin-top: 8px;
+            font-family: system-ui;
+        }
+
+        /* Toast通知 */
+        .toast-container {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            pointer-events: none;
+        }
+
+        .toast {
+            background: var(--bg-glass);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 16px 24px;
+            box-shadow: var(--shadow);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            animation: slideDown 0.3s ease, fadeOut 0.3s ease 2.7s;
+            pointer-events: all;
+            min-width: 300px;
+        }
+
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes fadeOut {
+            to { opacity: 0; transform: translateY(-20px); }
+        }
+
+        .toast.success { border-left: 4px solid var(--success); }
+        .toast.error { border-left: 4px solid var(--danger); }
+        .toast.warning { border-left: 4px solid var(--warning); }
+        .toast.info { border-left: 4px solid var(--primary); }
+
+        /* 响应式 */
+        @media (max-width: 768px) {
+            h1 { font-size: 1.8rem; }
+            .chart-grid { grid-template-columns: 1fr; }
+            .input-grid { grid-template-columns: 1fr; }
+            .glass-card { padding: 20px; }
+            .theme-toggle { top: 10px; right: 10px; width: 40px; height: 40px; }
+        }
+
+        /* 加载动画 */
+        .spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* 步骤指示器 */
+        .steps {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 30px;
+            position: relative;
+        }
+
+        .steps::before {
+            content: '';
+            position: absolute;
+            top: 20px;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: var(--border);
+            z-index: 0;
+        }
+
+        .step {
+            flex: 1;
+            text-align: center;
+            position: relative;
+            z-index: 1;
+        }
+
+        .step-number {
+            width: 40px;
+            height: 40px;
+            background: var(--bg-secondary);
+            border: 2px solid var(--border);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 8px;
+            font-weight: 700;
+            color: var(--text-secondary);
+            transition: var(--transition);
+        }
+
+        .step.active .step-number {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: white;
+            box-shadow: 0 0 20px rgba(59, 130, 246, 0.5);
+        }
+
+        .step.completed .step-number {
+            background: var(--success);
+            border-color: var(--success);
+            color: white;
+        }
+
+        .step-label {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        .step.active .step-label {
+            color: var(--primary);
+            font-weight: 700;
+        }
+
+        /* 标签页 */
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid var(--border);
+            padding-bottom: 10px;
+        }
+
+        .tab {
+            padding: 10px 20px;
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            cursor: pointer;
+            font-weight: 600;
+            border-radius: 8px 8px 0 0;
+            transition: var(--transition);
+            position: relative;
+        }
+
+        .tab.active {
+            color: var(--primary);
+        }
+
+        .tab.active::after {
+            content: '';
+            position: absolute;
+            bottom: -12px;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: var(--primary);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+<base target="_blank">
+</head>
+<body>
+    <div class="bg-animation"></div>
+    
+    <button class="theme-toggle" onclick="toggleTheme()" title="切换主题">
+        <i class="fas fa-moon" id="theme-icon"></i>
+    </button>
+
+    <div class="toast-container" id="toast-container"></div>
+
+    <div class="container">
+        <header>
+            <div class="badge">
+                <i class="fas fa-atom"></i>
+                <span>化工原理数字化实验平台 v2.0</span>
+            </div>
+            <h1>总传热系数K智能计算系统</h1>
+            <p class="subtitle">基于冷流体吸热法的高精度换热器性能分析工具，支持实时计算、多维可视化和数据持久化</p>
+        </header>
+
+        <!-- 统计概览 -->
+        <div class="stats-grid" id="stats-overview" style="display: none;">
+            <div class="stat-card">
+                <div class="stat-icon"><i class="fas fa-database"></i></div>
+                <div class="stat-value" id="stat-count">0</div>
+                <div class="stat-label">实验组数</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon" style="background: linear-gradient(135deg, #8b5cf6, #ec4899);"><i class="fas fa-fire"></i></div>
+                <div class="stat-value" id="stat-k">-</div>
+                <div class="stat-label">平均K值 (W/m²·℃)</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon" style="background: linear-gradient(135deg, #10b981, #3b82f6);"><i class="fas fa-wind"></i></div>
+                <div class="stat-value" id="stat-flow">-</div>
+                <div class="stat-label">流量范围 (m³/h)</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon" style="background: linear-gradient(135deg, #f59e0b, #ef4444);"><i class="fas fa-thermometer-half"></i></div>
+                <div class="stat-value" id="stat-eff">-</div>
+                <div class="stat-label">最大换热效率 (%)</div>
+            </div>
+        </div>
+
+        <!-- 步骤指示器 -->
+        <div class="steps">
+            <div class="step active" id="step-1">
+                <div class="step-number">1</div>
+                <div class="step-label">基础参数</div>
+            </div>
+            <div class="step" id="step-2">
+                <div class="step-number">2</div>
+                <div class="step-label">数据采集</div>
+            </div>
+            <div class="step" id="step-3">
+                <div class="step-number">3</div>
+                <div class="step-label">分析可视化</div>
+            </div>
+        </div>
+
+        <!-- 1. 基础参数 -->
+        <div class="glass-card" id="section-params">
+            <div class="section-header">
+                <div class="section-icon"><i class="fas fa-cogs"></i></div>
+                <div>
+                    <h2>实验基础参数</h2>
+                    <div class="section-desc">设置换热器设备参数和流体物性，系统将自动保存配置</div>
+                </div>
+            </div>
+
+            <div class="input-grid">
+                <div class="input-group">
+                    <label><i class="fas fa-expand"></i> 传热面积 A <span class="unit">(m²)</span></label>
+                    <div class="input-wrapper">
+                        <i class="fas fa-ruler-combined"></i>
+                        <input type="number" id="A" step="0.001" value="0.754" placeholder="0.754">
+                    </div>
+                    <div class="quick-select">
+                        <span class="chip" onclick="setValue('A', 0.754)">标准列管 0.754</span>
+                        <span class="chip" onclick="setValue('A', 1.2)">扩展型 1.2</span>
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <label><i class="fas fa-tint"></i> 冷流体比热容 c<sub>p,c</sub> <span class="unit">(kJ/(kg·℃))</span></label>
+                    <div class="input-wrapper">
+                        <i class="fas fa-fire-alt"></i>
+                        <input type="number" id="c_pc" step="0.001" value="1.005" placeholder="1.005">
+                    </div>
+                    <div class="quick-select">
+                        <span class="chip active" onclick="setFluid('air')">空气 1.005</span>
+                        <span class="chip" onclick="setFluid('water')">水 4.186</span>
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <label><i class="fas fa-weight-hanging"></i> 冷流体密度 ρ <span class="unit">(kg/m³)</span></label>
+                    <div class="input-wrapper">
+                        <i class="fas fa-database"></i>
+                        <input type="number" id="rho" step="0.001" value="1.205" placeholder="1.205">
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <label><i class="fas fa-thermometer-full"></i> 热流体进口温度 <span class="unit">(℃)</span></label>
+                    <div class="input-wrapper">
+                        <i class="fas fa-temperature-high"></i>
+                        <input type="number" id="T_h_in" step="0.1" value="100.0" placeholder="100.0">
+                    </div>
+                    <div class="quick-select">
+                        <span class="chip active" onclick="setValue('T_h_in', 100); setValue('T_h_out', 100)">饱和蒸汽 100℃</span>
+                        <span class="chip" onclick="setValue('T_h_in', 120); setValue('T_h_out', 120)">高压蒸汽 120℃</span>
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <label><i class="fas fa-thermometer-empty"></i> 热流体出口温度 <span class="unit">(℃)</span></label>
+                    <div class="input-wrapper">
+                        <i class="fas fa-temperature-low"></i>
+                        <input type="number" id="T_h_out" step="0.1" value="100.0" placeholder="100.0">
+                    </div>
+                </div>
+            </div>
+
+            <div class="btn-group">
+                <button class="btn btn-secondary" onclick="saveParams()">
+                    <i class="fas fa-save"></i> 保存配置
+                </button>
+                <button class="btn btn-secondary" onclick="resetParams()">
+                    <i class="fas fa-undo"></i> 恢复默认
+                </button>
+            </div>
+        </div>
+
+        <!-- 2. 数据输入 -->
+        <div class="glass-card" id="section-input">
+            <div class="section-header">
+                <div class="section-icon"><i class="fas fa-edit"></i></div>
+                <div>
+                    <h2>实验数据采集</h2>
+                    <div class="section-desc">输入工况数据，支持实时预览计算结果</div>
+                </div>
+            </div>
+
+            <div class="input-grid">
+                <div class="input-group">
+                    <label><i class="fas fa-wind"></i> 体积流量 V <span class="unit">(m³/h)</span></label>
+                    <div class="input-wrapper">
+                        <i class="fas fa-tachometer-alt"></i>
+                        <input type="number" id="V" step="0.1" placeholder="输入流量" oninput="calculatePreview()">
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <label><i class="fas fa-arrow-right"></i> 冷流体进口温度 <span class="unit">(℃)</span></label>
+                    <div class="input-wrapper">
+                        <i class="fas fa-thermometer"></i>
+                        <input type="number" id="T_c_in" step="0.1" placeholder="进口温度" oninput="calculatePreview()">
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <label><i class="fas fa-arrow-left"></i> 冷流体出口温度 <span class="unit">(℃)</span></label>
+                    <div class="input-wrapper">
+                        <i class="fas fa-thermometer"></i>
+                        <input type="number" id="T_c_out" step="0.1" placeholder="出口温度" oninput="calculatePreview()">
+                    </div>
+                </div>
+            </div>
+
+            <!-- 实时预览 -->
+            <div class="preview-card" id="preview-card">
+                <div class="preview-item">
+                    <div class="preview-label">质量流量</div>
+                    <div class="preview-value">
+                        <span id="preview-mc">0.0000</span>
+                        <span class="preview-unit">kg/s</span>
+                    </div>
+                </div>
+                <div class="preview-item">
+                    <div class="preview-label">换热量 Q</div>
+                    <div class="preview-value">
+                        <span id="preview-Q">0.0000</span>
+                        <span class="preview-unit">kW</span>
+                    </div>
+                </div>
+                <div class="preview-item">
+                    <div class="preview-label">对数平均温差</div>
+                    <div class="preview-value">
+                        <span id="preview-dTm">0.00</span>
+                        <span class="preview-unit">℃</span>
+                    </div>
+                </div>
+                <div class="preview-item" style="background: linear-gradient(135deg, rgba(59,130,246,0.2), rgba(6,182,212,0.2)); border-color: rgba(59,130,246,0.5);">
+                    <div class="preview-label">总传热系数 K</div>
+                    <div class="preview-value" style="color: var(--primary); font-size: 1.8rem;">
+                        <span id="preview-K">0.00</span>
+                        <span class="preview-unit">W/(m²·℃)</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="btn-group">
+                <button class="btn btn-primary" onclick="addData()">
+                    <i class="fas fa-plus"></i> 添加数据组
+                </button>
+                <button class="btn btn-secondary" onclick="loadSampleData()">
+                    <i class="fas fa-flask"></i> 加载示例数据
+                </button>
+                <button class="btn btn-secondary" onclick="clearInputs()">
+                    <i class="fas fa-eraser"></i> 清空输入
+                </button>
+                <button class="btn btn-danger" onclick="clearAllData()" style="margin-left: auto;">
+                    <i class="fas fa-trash-alt"></i> 清空所有数据
+                </button>
+            </div>
+
+            <!-- 数据表格 -->
+            <div class="table-container" style="margin-top: 30px;">
+                <table id="data-table">
+                    <thead>
+                        <tr>
+                            <th>工况</th>
+                            <th>流量 V<br><small>m³/h</small></th>
+                            <th>进口 T<sub>c,in</sub><br><small>℃</small></th>
+                            <th>出口 T<sub>c,out</sub><br><small>℃</small></th>
+                            <th>质量流量<br><small>kg/s</small></th>
+                            <th>换热量 Q<br><small>kW</small></th>
+                            <th>ΔT<sub>m</sub><br><small>℃</small></th>
+                            <th>传热系数 K<br><small>W/(m²·℃)</small></th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="table-body">
+                        <tr class="empty-state">
+                            <td colspan="9">
+                                <i class="fas fa-inbox"></i>
+                                <div>暂无数据，请添加上方输入实验数据</div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="btn-group" style="margin-top: 15px;">
+                <button class="btn btn-secondary" onclick="exportToCSV()">
+                    <i class="fas fa-file-csv"></i> 导出CSV
+                </button>
+                <button class="btn btn-secondary" onclick="document.getElementById('import-file').click()">
+                    <i class="fas fa-file-import"></i> 导入数据
+                </button>
+                <input type="file" id="import-file" accept=".csv" style="display: none;" onchange="importFromCSV(this)">
+            </div>
+        </div>
+
+        <!-- 3. 可视化与分析 -->
+        <div class="glass-card" id="section-viz">
+            <div class="section-header">
+                <div class="section-icon"><i class="fas fa-chart-line"></i></div>
+                <div>
+                    <h2>数据分析与可视化</h2>
+                    <div class="section-desc">多维度分析传热性能，支持交互式图表</div>
+                </div>
+            </div>
+
+            <div class="tabs">
+                <button class="tab active" onclick="switchTab('k-chart')">K-流量特性</button>
+                <button class="tab" onclick="switchTab('temp-chart')">温度分布</button>
+                <button class="tab" onclick="switchTab('q-chart')">热负荷分析</button>
+                <button class="tab" onclick="switchTab('formula')">计算原理</button>
+            </div>
+
+            <div id="k-chart" class="tab-content active">
+                <div class="chart-container">
+                    <canvas id="chartK"></canvas>
+                </div>
+            </div>
+
+            <div id="temp-chart" class="tab-content">
+                <div class="chart-container">
+                    <canvas id="chartTemp"></canvas>
+                </div>
+            </div>
+
+            <div id="q-chart" class="tab-content">
+                <div class="chart-container">
+                    <canvas id="chartQ"></canvas>
+                </div>
+            </div>
+
+            <div id="formula" class="tab-content">
+                <div class="formula-box">
+                    <div class="formula-title">1. 总传热系数定义式</div>
+                    <div class="formula">K = Q / (A × ΔT<sub>m</sub>)</div>
+                    <div class="formula-desc">其中 Q 为换热量，A 为传热面积，ΔT<sub>m</sub> 为对数平均温差</div>
+                </div>
+                
+                <div class="formula-box">
+                    <div class="formula-title">2. 冷流体吸热量计算</div>
+                    <div class="formula">Q = ṁ<sub>c</sub> × c<sub>p,c</sub> × (T<sub>c,out</sub> - T<sub>c,in</sub>)</div>
+                    <div class="formula-desc">ṁ<sub>c</sub> 为冷流体质量流量，c<sub>p,c</sub> 为定压比热容</div>
+                </div>
+
+                <div class="formula-box">
+                    <div class="formula-title">3. 质量流量换算</div>
+                    <div class="formula">ṁ<sub>c</sub> = (V × ρ) / 3600</div>
+                    <div class="formula-desc">V 为体积流量(m³/h)，ρ 为流体密度(kg/m³)</div>
+                </div>
+
+                <div class="formula-box">
+                    <div class="formula-title">4. 对数平均温差 (LMTD)</div>
+                    <div class="formula">ΔT<sub>m</sub> = (ΔT<sub>1</sub> - ΔT<sub>2</sub>) / ln(ΔT<sub>1</sub>/ΔT<sub>2</sub>)</div>
+                    <div class="formula-desc">ΔT<sub>1</sub> = T<sub>h,in</sub> - T<sub>c,out</sub>，ΔT<sub>2</sub> = T<sub>h,out</sub> - T<sub>c,in</sub></div>
+                    <div class="formula-desc" style="margin-top: 5px; color: var(--warning);">
+                        当 |ΔT<sub>1</sub> - ΔT<sub>2</sub>| < 0.1℃ 时，采用算术平均温差 (ΔT<sub>1</sub> + ΔT<sub>2</sub>)/2
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <footer style="text-align: center; padding: 40px 0; color: var(--text-secondary); font-size: 0.9rem;">
+            <p>化工原理实验数据处理系统 © 2024 | 基于冷流体吸热法计算</p>
+            <p style="margin-top: 8px; font-size: 0.8rem; opacity: 0.7;">
+                数据自动保存至浏览器本地存储 | 支持离线使用
+            </p>
+        </footer>
+    </div>
+
+    <script>
+        // 全局状态
+        let experimentData = [];
+        let charts = {};
+        const STORAGE_KEY = 'heatTransferExperiment_v2';
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', () => {
+            loadParams();
+            loadData();
+            updateStats();
+            initCharts();
+            
+            // 自动保存间隔
+            setInterval(autoSave, 30000);
+            
+            // 监听系统主题
+            if (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) {
+                document.documentElement.setAttribute('data-theme', 'light');
+                updateThemeIcon();
+            }
+        });
+
+        // 主题切换
+        function toggleTheme() {
+            const current = document.documentElement.getAttribute('data-theme');
+            const next = current === 'light' ? 'dark' : 'light';
+            document.documentElement.setAttribute('data-theme', next);
+            updateThemeIcon();
+            updateChartsTheme();
+        }
+
+        function updateThemeIcon() {
+            const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+            document.getElementById('theme-icon').className = isLight ? 'fas fa-sun' : 'fas fa-moon';
+        }
+
+        // 工具函数：显示Toast
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            
+            const icons = {
+                success: 'fa-check-circle',
+                error: 'fa-exclamation-circle',
+                warning: 'fa-exclamation-triangle',
+                info: 'fa-info-circle'
+            };
+            
+            toast.innerHTML = `
+                <i class="fas ${icons[type]}"></i>
+                <span>${message}</span>
+            `;
+            
+            container.appendChild(toast);
+            setTimeout(() => toast.remove(), 3000);
+        }
+
+        // 工具函数：设置值
+        function setValue(id, value) {
+            document.getElementById(id).value = value;
+            calculatePreview();
+        }
+
+        // 快速选择流体
+        function setFluid(type) {
+            document.querySelectorAll('.chip').forEach(chip => {
+                if (chip.textContent.includes(type === 'air' ? '空气' : '水')) {
+                    chip.classList.add('active');
+                } else if (chip.textContent.includes(type === 'air' ? '水' : '空气')) {
+                    chip.classList.remove('active');
+                }
+            });
+            
+            if (type === 'air') {
+                setValue('c_pc', 1.005);
+                setValue('rho', 1.205);
+            } else {
+                setValue('c_pc', 4.186);
+                setValue('rho', 1000);
+            }
+        }
+
+        // 计算对数平均温差
+        function calculateLMTD(deltaT1, deltaT2) {
+            if (deltaT1 <= 0 || deltaT2 <= 0) {
+                throw new Error('温差必须为正，请检查温度数据');
+            }
+            if (Math.abs(deltaT1 - deltaT2) < 0.1) {
+                return (deltaT1 + deltaT2) / 2;
+            }
+            return (deltaT1 - deltaT2) / Math.log(deltaT1 / deltaT2);
+        }
+
+        // 实时预览计算
+        function calculatePreview() {
+            const V = parseFloat(document.getElementById('V').value);
+            const T_c_in = parseFloat(document.getElementById('T_c_in').value);
+            const T_c_out = parseFloat(document.getElementById('T_c_out').value);
+            const A = parseFloat(document.getElementById('A').value);
+            const c_pc = parseFloat(document.getElementById('c_pc').value);
+            const rho = parseFloat(document.getElementById('rho').value);
+            const T_h_in = parseFloat(document.getElementById('T_h_in').value);
+            const T_h_out = parseFloat(document.getElementById('T_h_out').value);
+
+            if ([V, T_c_in, T_c_out, A, c_pc, rho, T_h_in, T_h_out].some(isNaN)) {
+                document.getElementById('preview-card').classList.remove('show');
+                return;
+            }
+
+            try {
+                const m_c = (V * rho) / 3600;
+                const Q = m_c * c_pc * (T_c_out - T_c_in);
+                const deltaT1 = T_h_in - T_c_out;
+                const deltaT2 = T_h_out - T_c_in;
+                const deltaTm = calculateLMTD(deltaT1, deltaT2);
+                const K = (Q * 1000) / (A * deltaTm);
+
+                document.getElementById('preview-mc').textContent = m_c.toFixed(4);
+                document.getElementById('preview-Q').textContent = Q.toFixed(4);
+                document.getElementById('preview-dTm').textContent = deltaTm.toFixed(2);
+                document.getElementById('preview-K').textContent = K.toFixed(2);
+                document.getElementById('preview-card').classList.add('show');
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        // 添加数据
+        function addData() {
+            const inputs = {
+                V: parseFloat(document.getElementById('V').value),
+                T_c_in: parseFloat(document.getElementById('T_c_in').value),
+                T_c_out: parseFloat(document.getElementById('T_c_out').value),
+                A: parseFloat(document.getElementById('A').value),
+                c_pc: parseFloat(document.getElementById('c_pc').value),
+                rho: parseFloat(document.getElementById('rho').value),
+                T_h_in: parseFloat(document.getElementById('T_h_in').value),
+                T_h_out: parseFloat(document.getElementById('T_h_out').value)
+            };
+
+            // 验证
+            if (Object.values(inputs).some(isNaN)) {
+                showToast('请填写完整的实验数据', 'warning');
+                return;
+            }
+
+            if (inputs.T_c_out <= inputs.T_c_in) {
+                showToast('出口温度必须高于进口温度', 'error');
+                return;
+            }
+
+            try {
+                const m_c = (inputs.V * inputs.rho) / 3600;
+                const Q = m_c * inputs.c_pc * (inputs.T_c_out - inputs.T_c_in);
+                const deltaT1 = inputs.T_h_in - inputs.T_c_out;
+                const deltaT2 = inputs.T_h_out - inputs.T_c_in;
+                const deltaTm = calculateLMTD(deltaT1, deltaT2);
+                const K = (Q * 1000) / (inputs.A * deltaTm);
+
+                const data = {
+                    id: Date.now(),
+                    ...inputs,
+                    m_c, Q, deltaT1, deltaT2, deltaTm, K,
+                    efficiency: ((inputs.T_c_out - inputs.T_c_in) / (inputs.T_h_in - inputs.T_c_in) * 100).toFixed(1)
+                };
+
+                experimentData.push(data);
+                experimentData.sort((a, b) => a.V - b.V); // 按流量排序
+                
+                renderTable();
+                updateCharts();
+                updateStats();
+                clearInputs();
+                showToast('数据添加成功', 'success');
+                autoSave();
+                
+                // 更新步骤指示器
+                document.getElementById('step-2').classList.add('completed');
+                document.getElementById('step-2').classList.remove('active');
+                document.getElementById('step-3').classList.add('active');
+                
+            } catch (e) {
+                showToast(e.message, 'error');
+            }
+        }
+
+        // 渲染表格
+        function renderTable() {
+            const tbody = document.getElementById('table-body');
+            
+            if (experimentData.length === 0) {
+                tbody.innerHTML = `
+                    <tr class="empty-state">
+                        <td colspan="9">
+                            <i class="fas fa-inbox"></i>
+                            <div>暂无数据，请添加上方输入实验数据</div>
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tbody.innerHTML = experimentData.map((data, index) => `
+                <tr>
+                    <td><span class="badge" style="margin: 0;">#${index + 1}</span></td>
+                    <td>${data.V.toFixed(2)}</td>
+                    <td>${data.T_c_in.toFixed(1)}</td>
+                    <td>${data.T_c_out.toFixed(1)}</td>
+                    <td class="value-highlight">${data.m_c.toFixed(4)}</td>
+                    <td>${data.Q.toFixed(4)}</td>
+                    <td>${data.deltaTm.toFixed(2)}</td>
+                    <td class="value-highlight" style="color: var(--success); font-size: 1.1rem;">${data.K.toFixed(2)}</td>
+                    <td>
+                        <button class="btn-icon" onclick="deleteData(${data.id})" title="删除">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // 删除数据
+        function deleteData(id) {
+            experimentData = experimentData.filter(d => d.id !== id);
+            renderTable();
+            updateCharts();
+            updateStats();
+            autoSave();
+            showToast('数据已删除', 'info');
+        }
+
+        // 更新统计
+        function updateStats() {
+            const statsDiv = document.getElementById('stats-overview');
+            
+            if (experimentData.length === 0) {
+                statsDiv.style.display = 'none';
+                return;
+            }
+            
+            statsDiv.style.display = 'grid';
+            
+            const avgK = experimentData.reduce((sum, d) => sum + d.K, 0) / experimentData.length;
+            const minV = Math.min(...experimentData.map(d => d.V));
+            const maxV = Math.max(...experimentData.map(d => d.V));
+            const maxEff = Math.max(...experimentData.map(d => parseFloat(d.efficiency)));
+            
+            document.getElementById('stat-count').textContent = experimentData.length;
+            document.getElementById('stat-k').textContent = avgK.toFixed(1);
+            document.getElementById('stat-flow').textContent = `${minV.toFixed(1)}-${maxV.toFixed(1)}`;
+            document.getElementById('stat-eff').textContent = maxEff.toFixed(1);
+        }
+
+        // 初始化图表
+        function initCharts() {
+            const ctxK = document.getElementById('chartK').getContext('2d');
+            const ctxTemp = document.getElementById('chartTemp').getContext('2d');
+            const ctxQ = document.getElementById('chartQ').getContext('2d');
+            
+            const commonOptions = {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: {
+                    mode: 'index',
+                    intersect: false,
+                },
+                plugins: {
+                    legend: {
+                        labels: { color: getComputedStyle(document.body).color }
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: { color: 'rgba(128,128,128,0.1)' },
+                        ticks: { color: getComputedStyle(document.body).color }
+                    },
+                    y: {
+                        grid: { color: 'rgba(128,128,128,0.1)' },
+                        ticks: { color: getComputedStyle(document.body).color }
+                    }
+                }
+            };
+
+            charts.K = new Chart(ctxK, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: '总传热系数 K [W/(m²·℃)]',
+                        data: [],
+                        borderColor: '#3b82f6',
+                        backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                        borderWidth: 3,
+                        pointRadius: 6,
+                        pointBackgroundColor: '#3b82f6',
+                        pointBorderColor: '#fff',
+                        pointBorderWidth: 2,
+                        tension: 0.4,
+                        fill: true
+                    }]
+                },
+                options: {
+                    ...commonOptions,
+                    plugins: {
+                        ...commonOptions.plugins,
+                        title: {
+                            display: true,
+                            text: '总传热系数随流量变化曲线',
+                            color: getComputedStyle(document.body).color,
+                            font: { size: 16, weight: 'bold' }
+                        }
+                    }
+                }
+            });
+
+            charts.Temp = new Chart(ctxTemp, {
+                type: 'bar',
+                data: {
+                    labels: [],
+                    datasets: [
+                        {
+                            label: '进口温度 T_c,in',
+                            data: [],
+                            backgroundColor: '#06b6d4',
+                            borderRadius: 6
+                        },
+                        {
+                            label: '出口温度 T_c,out',
+                            data: [],
+                            backgroundColor: '#ef4444',
+                            borderRadius: 6
+                        }
+                    ]
+                },
+                options: {
+                    ...commonOptions,
+                    plugins: {
+                        ...commonOptions.plugins,
+                        title: {
+                            display: true,
+                            text: '冷流体温度分布',
+                            color: getComputedStyle(document.body).color,
+                            font: { size: 16, weight: 'bold' }
+                        }
+                    }
+                }
+            });
+
+            charts.Q = new Chart(ctxQ, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: '换热量 Q [kW]',
+                        data: [],
+                        borderColor: '#8b5cf6',
+                        backgroundColor: 'rgba(139, 92, 246, 0.1)',
+                        borderWidth: 3,
+                        pointRadius: 6,
+                        pointBackgroundColor: '#8b5cf6',
+                        tension: 0.4,
+                        fill: true,
+                        yAxisID: 'y'
+                    }, {
+                        label: '换热效率 [%]',
+                        data: [],
+                        borderColor: '#10b981',
+                        backgroundColor: 'transparent',
+                        borderWidth: 2,
+                        borderDash: [5, 5],
+                        pointRadius: 4,
+                        pointBackgroundColor: '#10b981',
+                        tension: 0.4,
+                        yAxisID: 'y1'
+                    }]
+                },
+                options: {
+                    ...commonOptions,
+                    scales: {
+                        ...commonOptions.scales,
+                        y1: {
+                            type: 'linear',
+                            display: true,
+                            position: 'right',
+                            grid: { drawOnChartArea: false },
+                            ticks: { color: '#10b981' }
+                        }
+                    },
+                    plugins: {
+                        ...commonOptions.plugins,
+                        title: {
+                            display: true,
+                            text: '热负荷与效率分析',
+                            color: getComputedStyle(document.body).color,
+                            font: { size: 16, weight: 'bold' }
+                        }
+                    }
+                }
+            });
+        }
+
+        // 更新图表
+        function updateCharts() {
+            if (experimentData.length === 0) {
+                Object.values(charts).forEach(chart => {
+                    chart.data.labels = [];
+                    chart.data.datasets.forEach(ds => ds.data = []);
+                    chart.update();
+                });
+                return;
+            }
+
+            const labels = experimentData.map(d => d.V.toFixed(1));
+            
+            // K-流量图
+            charts.K.data.labels = labels;
+            charts.K.data.datasets[0].data = experimentData.map(d => d.K);
+            charts.K.update();
+
+            // 温度分布图
+            charts.Temp.data.labels = labels;
+            charts.Temp.data.datasets[0].data = experimentData.map(d => d.T_c_in);
+            charts.Temp.data.datasets[1].data = experimentData.map(d => d.T_c_out);
+            charts.Temp.update();
+
+            // 热量-效率图
+            charts.Q.data.labels = labels;
+            charts.Q.data.datasets[0].data = experimentData.map(d => d.Q);
+            charts.Q.data.datasets[1].data = experimentData.map(d => d.efficiency);
+            charts.Q.update();
+        }
+
+        // 更新图表主题色
+        function updateChartsTheme() {
+            const color = getComputedStyle(document.body).color;
+            Object.values(charts).forEach(chart => {
+                chart.options.plugins.legend.labels.color = color;
+                chart.options.scales.x.ticks.color = color;
+                chart.options.scales.y.ticks.color = color;
+                chart.update();
+            });
+        }
+
+        // 标签切换
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            
+            event.target.classList.add('active');
+            document.getElementById(tabId).classList.add('active');
+            
+            if (tabId !== 'formula') {
+                updateCharts();
+            }
+        }
+
+        // 数据持久化
+        function autoSave() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify({
+                params: {
+                    A: document.getElementById('A').value,
+                    c_pc: document.getElementById('c_pc').value,
+                    rho: document.getElementById('rho').value,
+                    T_h_in: document.getElementById('T_h_in').value,
+                    T_h_out: document.getElementById('T_h_out').value
+                },
+                data: experimentData
+            }));
+        }
+
+        function saveParams() {
+            autoSave();
+            showToast('参数配置已保存', 'success');
+        }
+
+        function loadParams() {
+            const saved = localStorage.getItem(STORAGE_KEY);
+            if (saved) {
+                const { params } = JSON.parse(saved);
+                if (params) {
+                    Object.keys(params).forEach(key => {
+                        document.getElementById(key).value = params[key];
+                    });
+                }
+            }
+        }
+
+        function loadData() {
+            const saved = localStorage.getItem(STORAGE_KEY);
+            if (saved) {
+                const { data } = JSON.parse(saved);
+                if (data && data.length > 0) {
+                    experimentData = data;
+                    renderTable();
+                    updateStats();
+                    document.getElementById('step-2').classList.add('completed');
+                    document.getElementById('step-3').classList.add('active');
+                }
+            }
+        }
+
+        function resetParams() {
+            document.getElementById('A').value = 0.754;
+            document.getElementById('c_pc').value = 1.005;
+            document.getElementById('rho').value = 1.205;
+            document.getElementById('T_h_in').value = 100.0;
+            document.getElementById('T_h_out').value = 100.0;
+            showToast('已恢复默认参数', 'info');
+        }
+
+        // 示例数据
+        function loadSampleData() {
+            const samples = [
+                { V: 5, T_c_in: 25, T_c_out: 45 },
+                { V: 10, T_c_in: 25, T_c_out: 52 },
+                { V: 15, T_c_in: 25, T_c_out: 58 },
+                { V: 20, T_c_in: 25, T_c_out: 62 },
+                { V: 25, T_c_in: 25, T_c_out: 65 }
+            ];
+
+            // 保存当前参数
+            const currentA = document.getElementById('A').value;
+            const currentCpc = document.getElementById('c_pc').value;
+            const currentRho = document.getElementById('rho').value;
+            const currentThin = document.getElementById('T_h_in').value;
+            const currentThout = document.getElementById('T_h_out').value;
+
+            samples.forEach(s => {
+                document.getElementById('V').value = s.V;
+                document.getElementById('T_c_in').value = s.T_c_in;
+                document.getElementById('T_c_out').value = s.T_c_out;
+                addData();
+            });
+
+            // 恢复显示（因为addData会清空输入）
+            document.getElementById('A').value = currentA;
+            document.getElementById('c_pc').value = currentCpc;
+            document.getElementById('rho').value = currentRho;
+            document.getElementById('T_h_in').value = currentThin;
+            document.getElementById('T_h_out').value = currentThout;
+
+            showToast('已加载5组示例数据', 'success');
+        }
+
+        function clearInputs() {
+            document.getElementById('V').value = '';
+            document.getElementById('T_c_in').value = '';
+            document.getElementById('T_c_out').value = '';
+            document.getElementById('preview-card').classList.remove('show');
+        }
+
+        function clearAllData() {
+            if (confirm('确定要清空所有实验数据吗？此操作不可恢复。')) {
+                experimentData = [];
+                renderTable();
+                updateCharts();
+                updateStats();
+                autoSave();
+                showToast('所有数据已清空', 'info');
+                
+                // 重置步骤
+                document.getElementById('step-2').classList.remove('completed');
+                document.getElementById('step-3').classList.remove('active');
+            }
+        }
+
+        // 导入导出
+        function exportToCSV() {
+            if (experimentData.length === 0) {
+                showToast('没有数据可导出', 'warning');
+                return;
+            }
+
+            const headers = ['工况', '流量V(m³/h)', '进口温度(℃)', '出口温度(℃)', '质量流量(kg/s)', '换热量Q(kW)', '温差1(℃)', '温差2(℃)', '对数平均温差(℃)', '传热系数K(W/(m²·℃))', '换热效率(%)'];
+            const rows = experimentData.map((d, i) => [
+                i + 1, d.V, d.T_c_in, d.T_c_out, d.m_c, d.Q, d.deltaT1, d.deltaT2, d.deltaTm, d.K, d.efficiency
+            ]);
+
+            const csv = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+            const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `传热实验数据_${new Date().toLocaleDateString()}.csv`;
+            link.click();
+            
+            showToast('CSV文件已下载', 'success');
+        }
+
+        function importFromCSV(input) {
+            const file = input.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const text = e.target.result;
+                    const lines = text.split('\n').filter(line => line.trim());
+                    const headers = lines[0].split(',');
+                    
+                    // 简单验证
+                    if (!headers[1]?.includes('流量')) {
+                        throw new Error('文件格式不正确');
+                    }
+
+                    const newData = [];
+                    for (let i = 1; i < lines.length; i++) {
+                        const cols = lines[i].split(',');
+                        if (cols.length >= 4) {
+                            document.getElementById('V').value = parseFloat(cols[1]);
+                            document.getElementById('T_c_in').value = parseFloat(cols[2]);
+                            document.getElementById('T_c_out').value = parseFloat(cols[3]);
+                            
+                            // 触发计算
+                            const inputs = {
+                                V: parseFloat(cols[1]),
+                                T_c_in: parseFloat(cols[2]),
+                                T_c_out: parseFloat(cols[3]),
+                                A: parseFloat(document.getElementById('A').value),
+                                c_pc: parseFloat(document.getElementById('c_pc').value),
+                                rho: parseFloat(document.getElementById('rho').value),
+                                T_h_in: parseFloat(document.getElementById('T_h_in').value),
+                                T_h_out: parseFloat(document.getElementById('T_h_out').value)
+                            };
+
+                            const m_c = (inputs.V * inputs.rho) / 3600;
+                            const Q = m_c * inputs.c_pc * (inputs.T_c_out - inputs.T_c_in);
+                            const deltaT1 = inputs.T_h_in - inputs.T_c_out;
+                            const deltaT2 = inputs.T_h_out - inputs.T_c_in;
+                            const deltaTm = calculateLMTD(deltaT1, deltaT2);
+                            const K = (Q * 1000) / (inputs.A * deltaTm);
+
+                            newData.push({
+                                id: Date.now() + i,
+                                ...inputs,
+                                m_c, Q, deltaT1, deltaT2, deltaTm, K,
+                                efficiency: ((inputs.T_c_out - inputs.T_c_in) / (inputs.T_h_in - inputs.T_c_in) * 100).toFixed(1)
+                            });
+                        }
+                    }
+
+                    experimentData = [...experimentData, ...newData].sort((a, b) => a.V - b.V);
+                    renderTable();
+                    updateCharts();
+                    updateStats();
+                    autoSave();
+                    showToast(`成功导入 ${newData.length} 条数据`, 'success');
+                    
+                } catch (err) {
+                    showToast('导入失败：' + err.message, 'error');
+                }
+                input.value = '';
+            };
+            reader.readAsText(file);
+        }
+
+        // 键盘快捷键
+        document.addEventListener('keydown', (e) => {
+            if (e.ctrlKey && e.key === 'Enter') {
+                addData();
+            }
+            if (e.ctrlKey && e.key === 's') {
+                e.preventDefault();
+                exportToCSV();
+            }
+        });
+    </script>
+</body>
+</html>
